@@ -342,6 +342,21 @@ class Read(object):
                     self.raw_bc_start+DEFAULT_BC_SIZE+self.umi_len+DEFAULT_GRB_FLANKING_SIZE]
     
     @property
+    def tso_trimming_idx(self):
+        """5' kits: index just after the TSO that follows the UMI (negative if polyA strand).
+        If no TSO is found within 2 edits, cut after the UMI only."""
+        ue = self.adator_trimming_idx
+        if ue is None:
+            return None
+        rev = ue < 0
+        seq = helper.reverse_complement(self.seq) if rev else self.seq
+        ue = abs(ue)
+        n = len(TSO_SEQ)
+        _, end = sub_edit_distance(seq[ue:ue + n + 2], TSO_SEQ, 2)
+        cut = ue + end + 1 if end > 0 else ue
+        return -cut if rev else cut
+
+    @property
     def polyT_trimming_idx(self):
         """sequencing after trimming the adaptor and UMI
         Returns:
